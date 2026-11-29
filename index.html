@@ -1,76 +1,50 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Market Reservoirs</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Market Flow - At a Glance</title>
 <style>
 body{margin:0;background:#0b1220;color:#dbe6f5;font-family:system-ui,Arial}
-h1{font-size:20px;margin:14px 20px 0}h2{font-size:14px;margin:18px 20px 0;color:#8fb4e8;text-transform:uppercase;letter-spacing:.08em}
-.sub{margin:4px 20px;font-size:12px;color:#8a9bb5}
-.tabs{margin:8px 20px}.tabs button{background:#16233b;color:#dbe6f5;border:1px solid #2a3c5c;padding:5px 12px;margin-right:6px;border-radius:6px;cursor:pointer}.tabs button.on{background:#2f6fdb}
-svg{display:block;margin:0 auto;max-width:100%;height:auto}
-.note{margin:10px 20px 20px;font-size:12px;color:#8a9bb5;line-height:1.5}
-.meas{margin:6px 20px;font-size:13px}.meas span{display:inline-block;background:#16233b;border:1px solid #2a3c5c;border-radius:6px;padding:4px 9px;margin:3px 6px 3px 0}
-.in{color:#4ade80}.out{color:#f87171}
-</style></head><body>
-<h1>Market Reservoirs - Live Capital Flow Dashboard</h1>
-<div class="sub" id="upd">Loading...</div>
-<div class="tabs"><button id="b1" onclick="setW(1)">1-week</button><button id="b4" class="on" onclick="setW(4)">4-week</button><button id="b13" onclick="setW(13)">13-week</button></div>
-<div class="meas" id="meas"></div>
-<h2>Asset-class reservoirs</h2><svg id="a" viewBox="0 0 1200 400"></svg>
-<h2>U.S. sector reservoirs (nested in Stocks)</h2><svg id="s" viewBox="0 0 1200 400"></svg>
-<h2>Crypto: dollars, stablecoins and assets</h2><svg id="c" viewBox="0 0 1200 300"></svg>
-<div class="note"><b>How to read:</b> green pipes flowing up into a tank = outperforming SPY over the chosen window (relative inflow); red pipes flowing down = underperforming. Thicker and faster = bigger gap. Tank level = position in the 52-week range.<br>
-<b>Crypto panel:</b> the left pipe follows measured 30-day stablecoin supply change (growing supply = dollars entering crypto; shrinking = redemptions out). The right pipe follows Bitcoin ETF (IBIT) price momentum over the chosen window, a price proxy. Bars show the market-cap split from CoinGecko.<br>
-<b>Important:</b> sector and asset pipes are price-based proxies for rotation, not measured dollar flows. Measured ETF flows (top strip) are updated by hand. Price moves change tank levels without money moving. Not investment advice.</div>
+.wrap{max-width:1000px;margin:0 auto;padding:14px}
+h1{font-size:18px;margin:0 0 4px}.sub{font-size:12px;color:#8a9bb5}
+.tabs button{background:#16233b;color:#dbe6f5;border:1px solid #2a3c5c;padding:5px 12px;margin:8px 6px 0 0;border-radius:6px;cursor:pointer}.tabs button.on{background:#2f6fdb}
+.head{margin:14px 0;padding:14px;border-radius:12px;background:#12203a;border:1px solid #2a3c5c;font-size:17px;line-height:1.5}
+.in{color:#4ade80;font-weight:700}.out{color:#f87171;font-weight:700}
+.row{display:flex;gap:12px;flex-wrap:wrap}.card{flex:1;min-width:280px;background:#0f1a2e;border:1px solid #2a3c5c;border-radius:12px;padding:12px}
+.card h3{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8fb4e8}
+.bar{display:flex;align-items:center;margin:5px 0;font-size:13px}.nm{width:112px}.trk{flex:1;position:relative;height:18px;background:#0b1424;border-radius:4px}
+.mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#4a5f85}
+.fill{position:absolute;top:2px;bottom:2px;border-radius:3px}.val{width:60px;text-align:right;font-variant-numeric:tabular-nums}
+.tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;opacity:.8}
+.gauge{height:22px;border-radius:11px;background:linear-gradient(90deg,#f87171,#facc15,#4ade80);position:relative;margin:10px 0 4px}
+.pin{position:absolute;top:-5px;width:6px;height:32px;background:#fff;border-radius:3px;transform:translateX(-3px)}
+.glab{display:flex;justify-content:space-between;font-size:11px;color:#8a9bb5}
+svg{width:100%;height:auto}.legend{font-size:11px;color:#8a9bb5;margin-top:6px}.note{font-size:11px;color:#8a9bb5;margin:14px 0}
+</style></head><body><div class="wrap">
+<h1>Market Flow - At a Glance</h1><div class="sub" id="upd">Loading...</div>
+<div class="tabs"><button id="b1" onclick="setW(1)">1 week</button><button id="b4" class="on" onclick="setW(4)">4 weeks</button><button id="b13" onclick="setW(13)">13 weeks</button></div>
+<div class="head" id="head"></div>
+<div class="row"><div class="card" style="flex:1.2"><h3>Mood: risk-on or risk-off?</h3><div class="gauge"><div class="pin" id="pin"></div></div><div class="glab"><span>Risk-off (defensive winning)</span><span>Risk-on (growth winning)</span></div><div id="mood" style="margin-top:8px;font-size:13px"></div></div>
+<div class="card"><h3>Money map</h3><svg id="map" viewBox="0 0 400 230"></svg></div></div>
+<div class="row" style="margin-top:12px"><div class="card"><h3>Asset classes - ranked</h3><div id="ra"></div></div><div class="card"><h3>Stock sectors - ranked</h3><div id="rs"></div></div></div>
+<div class="legend">Bar = strength vs SPY (right green = gaining on the market, left red = losing). White tick = where price sits in its 52-week range (far left = near low, far right = near high).</div>
+<div class="note">Direction is a price-based proxy for where money is rotating, not measured dollar flow. Not investment advice.</div></div>
 <script>
-const A=[["Stocks (US)","SPY"],["Stocks (Intl)","EFA"],["Bonds","AGG"],["Gold","GLD"],["Oil","USO"],["Bitcoin","IBIT"],["Ethereum","ETHA"],["U.S. Dollar","UUP"]];
-const S=[["Tech","XLK"],["Financials","XLF"],["Energy","XLE"],["Health","XLV"],["Discretionary","XLY"],["Staples","XLP"],["Industrials","XLI"],["Utilities","XLU"],["Materials","XLB"],["Real Estate","XLRE"],["Comm.","XLC"]];
-const IDX={1:1,4:2,13:3};let W=4,DATA=null;
-const has=t=>DATA.prices[t];
-function ret(t,w){const d=DATA.prices[t];return d[0]/d[IDX[w]]-1}
-function lvl(t){const d=DATA.prices[t];return (d[0]-d[6])/(d[5]-d[6])}
-function rs(t,w){return ret(t,w)-ret('SPY',w)}
-const col=v=>v>=0?'#4ade80':'#f87171';
-const NS='http://www.w3.org/2000/svg';
-function el(p,n,a,txt){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e}
-function pipe(svg,x1,y1,x2,y2,positive,mag){const sw=Math.max(4,Math.min(16,mag*100*0.9+4));
- el(svg,'line',{x1,y1,x2,y2,stroke:'#1d3557','stroke-width':sw+4,'stroke-linecap':'round'});
- const c=col(positive?1:-1),sp=Math.max(0.6,3-mag*12);
- const ln=el(svg,'line',positive?{x1:x2,y1:y2,x2:x1,y2:y1}:{x1,y1,x2,y2},{});
- const l=el(svg,'line',positive?{x1:x2,y1:y2,x2:x1,y2:y1,stroke:c,'stroke-width':sw,'stroke-dasharray':'8 8','stroke-linecap':'round'}:{x1:x1,y1:y1,x2:x2,y2:y2,stroke:c,'stroke-width':sw,'stroke-dasharray':'8 8','stroke-linecap':'round'});
- svg.removeChild(ln);
- el(l,'animate',{attributeName:'stroke-dashoffset',from:16,to:0,dur:sp+'s',repeatCount:'indefinite'});}
-function draw(id,list,isAsset){const svg=document.getElementById(id);svg.innerHTML='';list=list.filter(i=>has(i[1]));
- const n=list.length,gap=1200/n,tw=Math.min(90,gap-20),top=40,th=190,manY=340;
- el(svg,'rect',{x:20,y:manY-10,width:1160,height:20,rx:10,fill:'#16304f',stroke:'#2f6fdb'});
- el(svg,'text',{x:600,y:manY+4,'text-anchor':'middle',fill:'#8fb4e8','font-size':11},isAsset?'COMMON CAPITAL POOL':'S&P 500 POOL (benchmark)');
- list.forEach((it,i)=>{const name=it[0],t=it[1],cx=gap*i+gap/2,x=cx-tw/2,L=lvl(t),r=rs(t,W),ab=ret(t,W),c=col(r);
-  el(svg,'rect',{x,y:top,width:tw,height:th,rx:8,fill:'#0f1a2e',stroke:'#3a5584','stroke-width':2});
-  const h=th*L;el(svg,'rect',{x:x+2,y:top+th-h,width:tw-4,height:Math.max(h-2,1),rx:6,fill:c,opacity:.45});
-  el(svg,'text',{x:cx,y:top+th+16,'text-anchor':'middle',fill:'#dbe6f5','font-size':12,'font-weight':600},name);
-  el(svg,'text',{x:cx,y:top+th+30,'text-anchor':'middle',fill:'#8a9bb5','font-size':10},t+' | level '+Math.round(L*100)+'%');
-  el(svg,'text',{x:cx,y:top-22,'text-anchor':'middle',fill:c,'font-size':13,'font-weight':700},(r>=0?'+':'')+(r*100).toFixed(1)+'% vs SPY');
-  el(svg,'text',{x:cx,y:top-8,'text-anchor':'middle',fill:'#8a9bb5','font-size':10},'abs '+(ab>=0?'+':'')+(ab*100).toFixed(1)+'%');
-  pipe(svg,cx,top+th+40,cx,manY-10,r>=0,Math.abs(r));});}
-function tank(svg,x,y,w,h,lv,color,label,sub){el(svg,'rect',{x,y,width:w,height:h,rx:8,fill:'#0f1a2e',stroke:'#3a5584','stroke-width':2});
- const f=h*Math.max(0,Math.min(1,lv));el(svg,'rect',{x:x+2,y:y+h-f,width:w-4,height:Math.max(f-2,1),rx:6,fill:color,opacity:.45});
- el(svg,'text',{x:x+w/2,y:y+h+16,'text-anchor':'middle',fill:'#dbe6f5','font-size':12,'font-weight':600},label);
- el(svg,'text',{x:x+w/2,y:y+h+30,'text-anchor':'middle',fill:'#8a9bb5','font-size':10},sub)}
-function drawCrypto(){const svg=document.getElementById('c');svg.innerHTML='';const st=DATA.stable,cr=DATA.crypto;
- const y=40,h=150,w=150;
- tank(svg,60,y,w,h,1,'#2f6fdb','Dollar pool','bank dollars');
- const sl=st?st.total_b/st.peak_b:0,sc=st&&st.chg30>=0?'#4ade80':'#f87171';
- tank(svg,400,y,w,h,sl,sc,'Stablecoins',st?('$'+st.total_b+'B | '+(st.chg30>=0?'+':'')+(st.chg30*100).toFixed(1)+'% 30d'):'n/a');
- if(st)pipe(svg,210,y+h/2,400,y+h/2,st.chg30>=0,Math.abs(st.chg30));
- el(svg,'text',{x:305,y:y+h/2-18,'text-anchor':'middle',fill:'#8a9bb5','font-size':10},st&&st.chg30>=0?'dollars entering crypto':'dollars leaving crypto');
- const bx=700;
- if(cr){const parts=[['Bitcoin',cr.btc,'#f7931a'],['Ethereum',cr.eth,'#8c8cf0'],['Altcoins',cr.alts,'#38bdf8'],['Stablecoins',cr.stable,'#94a3b8']];
-  let cy=y;parts.forEach(p=>{const ph=h*p[1];el(svg,'rect',{x:bx,y:cy,width:260,height:Math.max(ph,1),fill:p[2],opacity:.8});if(ph>14)el(svg,'text',{x:bx+8,y:cy+Math.min(ph,16)-3,fill:'#0b1220','font-size':11,'font-weight':700},p[0]+' '+(p[1]*100).toFixed(1)+'%');cy+=ph});
-  el(svg,'rect',{x:bx,y:y,width:260,height:h,fill:'none',stroke:'#3a5584','stroke-width':2});
-  el(svg,'text',{x:bx+130,y:y+h+16,'text-anchor':'middle',fill:'#dbe6f5','font-size':12,'font-weight':600},'Crypto market $'+cr.total_b+'B');
-  el(svg,'text',{x:bx+130,y:y+h+30,'text-anchor':'middle',fill:'#8a9bb5','font-size':10},'24h '+(cr.chg24>=0?'+':'')+(cr.chg24*100).toFixed(1)+'%');}
- else el(svg,'text',{x:bx,y:y+h/2,fill:'#8a9bb5','font-size':12},'Crypto split appears after the first scheduled refresh.');
- if(has('IBIT')){const r=ret('IBIT',W);pipe(svg,550,y+h/2,700,y+h/2,r>=0,Math.abs(r));
-  el(svg,'text',{x:625,y:y+h/2-18,'text-anchor':'middle',fill:'#8a9bb5','font-size':10},'IBIT '+(r>=0?'+':'')+(r*100).toFixed(1)+'% ('+W+'w)');}}
-function setW(w){W=w;['1','4','13'].forEach(x=>document.getElementById('b'+x).className=(x==w?'on':''));draw('a',A,true);draw('s',S,false);drawCrypto()}
-fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{DATA=d;document.getElementById('upd').textContent='Data: '+d.updated+'. Tank level = position in 52-week range. Pipes = relative strength vs SPY.';
- const f=d.etf_flows;if(f){document.getElementById('meas').innerHTML='<b>Measured ETF flows ('+f.as_of+', manual):</b> '+f.items.map(i=>'<span>'+i[0]+' <b class="'+(i[1]>=0?'in':'out')+'">'+(i[1]>=0?'+':'')+'$'+i[1]+'B</b></span>').join('');}
- setW(4)}).catch(e=>{document.getElementById('upd').textContent='Could not load data.json: '+e});
+let D={};const N={"SPY":"U.S. stocks","EFA":"Intl stocks","AGG":"Bonds","GLD":"Gold","IBIT":"Bitcoin","USO":"Oil","UUP":"U.S. dollar","XLK":"Tech","XLF":"Financials","XLE":"Energy","XLV":"Health","XLY":"Consumer disc.","XLP":"Staples","XLI":"Industrials","XLU":"Utilities","XLB":"Materials","XLRE":"Real estate","XLC":"Comm. services"};
+const G={};Object.keys(N).forEach(k=>G[k]=k=='SPY'?'Benchmark':(k.startsWith('XL')?'Sector':'Asset'));const IDX={1:1,4:2,13:3};let W=4;
+const ret=(t,w)=>D[t][0]/D[t][IDX[w]]-1,lvl=t=>(D[t][0]-D[t][6])/(D[t][5]-D[t][6]),rs=(t,w)=>ret(t,w)-ret('SPY',w);
+const pc=v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%';
+function bars(id,keys){const el=document.getElementById(id);const arr=keys.filter(k=>D[k]).map(k=>[k,rs(k,W)]).sort((a,b)=>b[1]-a[1]);const mx=Math.max(...arr.map(a=>Math.abs(a[1])),.05);
+ el.innerHTML=arr.map(([k,v])=>{const w=Math.abs(v)/mx*50,l=v>=0?50:50-w,c=v>=0?'#4ade80':'#f87171';
+ return `<div class="bar"><div class="nm">${N[k]}</div><div class="trk"><div class="mid"></div><div class="fill" style="left:${l}%;width:${w}%;background:${c}"></div><div class="tick" style="left:${lvl(k)*100}%"></div></div><div class="val" style="color:${c}">${pc(v)}</div></div>`}).join('')}
+function map(top,bot){const s=document.getElementById('map');let h='';
+ h+='<rect x="150" y="10" width="100" height="210" rx="14" fill="#16304f" stroke="#2f6fdb"/><text x="200" y="120" text-anchor="middle" fill="#8fb4e8" font-size="12">MARKET</text><text x="200" y="136" text-anchor="middle" fill="#8fb4e8" font-size="12">POOL</text>';
+ bot.forEach((b,i)=>{const y=30+i*62;h+=`<text x="4" y="${y+4}" fill="#f87171" font-size="11">${N[b[0]]}</text><text x="4" y="${y+17}" fill="#8a9bb5" font-size="10">${pc(b[1])}</text><line x1="84" y1="${y}" x2="150" y2="${y}" stroke="#f87171" stroke-width="${3+Math.min(10,Math.abs(b[1])*60)}" stroke-dasharray="7 7" stroke-linecap="round"><animate attributeName="stroke-dashoffset" from="0" to="-14" dur="1s" repeatCount="indefinite"/></line>`});
+ top.forEach((b,i)=>{const y=30+i*62;h+=`<text x="396" y="${y+4}" text-anchor="end" fill="#4ade80" font-size="11">${N[b[0]]}</text><text x="396" y="${y+17}" text-anchor="end" fill="#8a9bb5" font-size="10">${pc(b[1])}</text><line x1="250" y1="${y}" x2="316" y2="${y}" stroke="#4ade80" stroke-width="${3+Math.min(10,Math.abs(b[1])*60)}" stroke-dasharray="7 7" stroke-linecap="round"><animate attributeName="stroke-dashoffset" from="0" to="-14" dur="1s" repeatCount="indefinite"/></line>`});
+ h+='<text x="4" y="226" fill="#f87171" font-size="10">LEAVING</text><text x="396" y="226" text-anchor="end" fill="#4ade80" font-size="10">ENTERING</text>';s.innerHTML=h}
+function setW(w){W=w;['1','4','13'].forEach(x=>document.getElementById('b'+x).className=x==w?'on':'');
+ const all=Object.keys(N).filter(k=>k!='SPY'&&D[k]).map(k=>[k,rs(k,W)]).sort((a,b)=>b[1]-a[1]);const top=all.slice(0,3),bot=all.slice(-3).reverse();
+ const L=a=>a.map(x=>`<span class="${x[1]>=0?'in':'out'}">${N[x[0]]} ${pc(x[1])}</span>`).join(', ');
+ document.getElementById('head').innerHTML=`Over ${w} week${w>1?'s':''}, the S&amp;P 500 ETF moved <b>${pc(ret('SPY',W))}</b>.<br>Gaining on it: ${L(top)}.<br>Losing ground: ${L(bot)}.`;
+ const risk=['XLK','XLY','XLC','IBIT','XLI','XLF'].filter(k=>D[k]),def=['XLP','XLU','XLV','AGG','GLD','UUP'].filter(k=>D[k]);const av=a=>a.reduce((s,k)=>s+rs(k,W),0)/a.length;
+ const diff=av(risk)-av(def);document.getElementById('pin').style.left=Math.max(3,Math.min(97,50+diff*350))+'%';
+ document.getElementById('mood').innerHTML=`Growth/risk group (Tech, Consumer disc., Comm., Bitcoin, Industrials, Financials): <b>${pc(av(risk))}</b><br>Defensive/safe group (Staples, Utilities, Health, Bonds, Gold, Dollar): <b>${pc(av(def))}</b><br>Gap: <b class="${diff>=0?'in':'out'}">${pc(diff)}</b> - ${diff>=0?'risk-on':'risk-off'} tilt.`;
+ map(top,bot);bars('ra',Object.keys(N).filter(k=>G[k]=='Asset'));bars('rs',Object.keys(N).filter(k=>G[k]=='Sector'))}
+fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{D=d.prices;document.getElementById('upd').textContent='Data: '+d.updated+'. Relative strength vs the S&P 500 ETF (SPY).';setW(4)}).catch(e=>{document.getElementById('upd').textContent='Could not load data.json: '+e});
 </script></body></html>
