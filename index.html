@@ -1,0 +1,76 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Market Reservoirs</title>
+<style>
+body{margin:0;background:#0b1220;color:#dbe6f5;font-family:system-ui,Arial}
+h1{font-size:20px;margin:14px 20px 0}h2{font-size:14px;margin:18px 20px 0;color:#8fb4e8;text-transform:uppercase;letter-spacing:.08em}
+.sub{margin:4px 20px;font-size:12px;color:#8a9bb5}
+.tabs{margin:8px 20px}.tabs button{background:#16233b;color:#dbe6f5;border:1px solid #2a3c5c;padding:5px 12px;margin-right:6px;border-radius:6px;cursor:pointer}.tabs button.on{background:#2f6fdb}
+svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.note{margin:10px 20px 20px;font-size:12px;color:#8a9bb5;line-height:1.5}
+.meas{margin:6px 20px;font-size:13px}.meas span{display:inline-block;background:#16233b;border:1px solid #2a3c5c;border-radius:6px;padding:4px 9px;margin:3px 6px 3px 0}
+.in{color:#4ade80}.out{color:#f87171}
+</style></head><body>
+<h1>Market Reservoirs - Live Capital Flow Dashboard</h1>
+<div class="sub" id="upd">Loading...</div>
+<div class="tabs"><button id="b1" onclick="setW(1)">1-week</button><button id="b4" class="on" onclick="setW(4)">4-week</button><button id="b13" onclick="setW(13)">13-week</button></div>
+<div class="meas" id="meas"></div>
+<h2>Asset-class reservoirs</h2><svg id="a" viewBox="0 0 1200 400"></svg>
+<h2>U.S. sector reservoirs (nested in Stocks)</h2><svg id="s" viewBox="0 0 1200 400"></svg>
+<h2>Crypto: dollars, stablecoins and assets</h2><svg id="c" viewBox="0 0 1200 300"></svg>
+<div class="note"><b>How to read:</b> green pipes flowing up into a tank = outperforming SPY over the chosen window (relative inflow); red pipes flowing down = underperforming. Thicker and faster = bigger gap. Tank level = position in the 52-week range.<br>
+<b>Crypto panel:</b> the left pipe follows measured 30-day stablecoin supply change (growing supply = dollars entering crypto; shrinking = redemptions out). The right pipe follows Bitcoin ETF (IBIT) price momentum over the chosen window, a price proxy. Bars show the market-cap split from CoinGecko.<br>
+<b>Important:</b> sector and asset pipes are price-based proxies for rotation, not measured dollar flows. Measured ETF flows (top strip) are updated by hand. Price moves change tank levels without money moving. Not investment advice.</div>
+<script>
+const A=[["Stocks (US)","SPY"],["Stocks (Intl)","EFA"],["Bonds","AGG"],["Gold","GLD"],["Oil","USO"],["Bitcoin","IBIT"],["Ethereum","ETHA"],["U.S. Dollar","UUP"]];
+const S=[["Tech","XLK"],["Financials","XLF"],["Energy","XLE"],["Health","XLV"],["Discretionary","XLY"],["Staples","XLP"],["Industrials","XLI"],["Utilities","XLU"],["Materials","XLB"],["Real Estate","XLRE"],["Comm.","XLC"]];
+const IDX={1:1,4:2,13:3};let W=4,DATA=null;
+const has=t=>DATA.prices[t];
+function ret(t,w){const d=DATA.prices[t];return d[0]/d[IDX[w]]-1}
+function lvl(t){const d=DATA.prices[t];return (d[0]-d[6])/(d[5]-d[6])}
+function rs(t,w){return ret(t,w)-ret('SPY',w)}
+const col=v=>v>=0?'#4ade80':'#f87171';
+const NS='http://www.w3.org/2000/svg';
+function el(p,n,a,txt){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e}
+function pipe(svg,x1,y1,x2,y2,positive,mag){const sw=Math.max(4,Math.min(16,mag*100*0.9+4));
+ el(svg,'line',{x1,y1,x2,y2,stroke:'#1d3557','stroke-width':sw+4,'stroke-linecap':'round'});
+ const c=col(positive?1:-1),sp=Math.max(0.6,3-mag*12);
+ const ln=el(svg,'line',positive?{x1:x2,y1:y2,x2:x1,y2:y1}:{x1,y1,x2,y2},{});
+ const l=el(svg,'line',positive?{x1:x2,y1:y2,x2:x1,y2:y1,stroke:c,'stroke-width':sw,'stroke-dasharray':'8 8','stroke-linecap':'round'}:{x1:x1,y1:y1,x2:x2,y2:y2,stroke:c,'stroke-width':sw,'stroke-dasharray':'8 8','stroke-linecap':'round'});
+ svg.removeChild(ln);
+ el(l,'animate',{attributeName:'stroke-dashoffset',from:16,to:0,dur:sp+'s',repeatCount:'indefinite'});}
+function draw(id,list,isAsset){const svg=document.getElementById(id);svg.innerHTML='';list=list.filter(i=>has(i[1]));
+ const n=list.length,gap=1200/n,tw=Math.min(90,gap-20),top=40,th=190,manY=340;
+ el(svg,'rect',{x:20,y:manY-10,width:1160,height:20,rx:10,fill:'#16304f',stroke:'#2f6fdb'});
+ el(svg,'text',{x:600,y:manY+4,'text-anchor':'middle',fill:'#8fb4e8','font-size':11},isAsset?'COMMON CAPITAL POOL':'S&P 500 POOL (benchmark)');
+ list.forEach((it,i)=>{const name=it[0],t=it[1],cx=gap*i+gap/2,x=cx-tw/2,L=lvl(t),r=rs(t,W),ab=ret(t,W),c=col(r);
+  el(svg,'rect',{x,y:top,width:tw,height:th,rx:8,fill:'#0f1a2e',stroke:'#3a5584','stroke-width':2});
+  const h=th*L;el(svg,'rect',{x:x+2,y:top+th-h,width:tw-4,height:Math.max(h-2,1),rx:6,fill:c,opacity:.45});
+  el(svg,'text',{x:cx,y:top+th+16,'text-anchor':'middle',fill:'#dbe6f5','font-size':12,'font-weight':600},name);
+  el(svg,'text',{x:cx,y:top+th+30,'text-anchor':'middle',fill:'#8a9bb5','font-size':10},t+' | level '+Math.round(L*100)+'%');
+  el(svg,'text',{x:cx,y:top-22,'text-anchor':'middle',fill:c,'font-size':13,'font-weight':700},(r>=0?'+':'')+(r*100).toFixed(1)+'% vs SPY');
+  el(svg,'text',{x:cx,y:top-8,'text-anchor':'middle',fill:'#8a9bb5','font-size':10},'abs '+(ab>=0?'+':'')+(ab*100).toFixed(1)+'%');
+  pipe(svg,cx,top+th+40,cx,manY-10,r>=0,Math.abs(r));});}
+function tank(svg,x,y,w,h,lv,color,label,sub){el(svg,'rect',{x,y,width:w,height:h,rx:8,fill:'#0f1a2e',stroke:'#3a5584','stroke-width':2});
+ const f=h*Math.max(0,Math.min(1,lv));el(svg,'rect',{x:x+2,y:y+h-f,width:w-4,height:Math.max(f-2,1),rx:6,fill:color,opacity:.45});
+ el(svg,'text',{x:x+w/2,y:y+h+16,'text-anchor':'middle',fill:'#dbe6f5','font-size':12,'font-weight':600},label);
+ el(svg,'text',{x:x+w/2,y:y+h+30,'text-anchor':'middle',fill:'#8a9bb5','font-size':10},sub)}
+function drawCrypto(){const svg=document.getElementById('c');svg.innerHTML='';const st=DATA.stable,cr=DATA.crypto;
+ const y=40,h=150,w=150;
+ tank(svg,60,y,w,h,1,'#2f6fdb','Dollar pool','bank dollars');
+ const sl=st?st.total_b/st.peak_b:0,sc=st&&st.chg30>=0?'#4ade80':'#f87171';
+ tank(svg,400,y,w,h,sl,sc,'Stablecoins',st?('$'+st.total_b+'B | '+(st.chg30>=0?'+':'')+(st.chg30*100).toFixed(1)+'% 30d'):'n/a');
+ if(st)pipe(svg,210,y+h/2,400,y+h/2,st.chg30>=0,Math.abs(st.chg30));
+ el(svg,'text',{x:305,y:y+h/2-18,'text-anchor':'middle',fill:'#8a9bb5','font-size':10},st&&st.chg30>=0?'dollars entering crypto':'dollars leaving crypto');
+ const bx=700;
+ if(cr){const parts=[['Bitcoin',cr.btc,'#f7931a'],['Ethereum',cr.eth,'#8c8cf0'],['Altcoins',cr.alts,'#38bdf8'],['Stablecoins',cr.stable,'#94a3b8']];
+  let cy=y;parts.forEach(p=>{const ph=h*p[1];el(svg,'rect',{x:bx,y:cy,width:260,height:Math.max(ph,1),fill:p[2],opacity:.8});if(ph>14)el(svg,'text',{x:bx+8,y:cy+Math.min(ph,16)-3,fill:'#0b1220','font-size':11,'font-weight':700},p[0]+' '+(p[1]*100).toFixed(1)+'%');cy+=ph});
+  el(svg,'rect',{x:bx,y:y,width:260,height:h,fill:'none',stroke:'#3a5584','stroke-width':2});
+  el(svg,'text',{x:bx+130,y:y+h+16,'text-anchor':'middle',fill:'#dbe6f5','font-size':12,'font-weight':600},'Crypto market $'+cr.total_b+'B');
+  el(svg,'text',{x:bx+130,y:y+h+30,'text-anchor':'middle',fill:'#8a9bb5','font-size':10},'24h '+(cr.chg24>=0?'+':'')+(cr.chg24*100).toFixed(1)+'%');}
+ else el(svg,'text',{x:bx,y:y+h/2,fill:'#8a9bb5','font-size':12},'Crypto split appears after the first scheduled refresh.');
+ if(has('IBIT')){const r=ret('IBIT',W);pipe(svg,550,y+h/2,700,y+h/2,r>=0,Math.abs(r));
+  el(svg,'text',{x:625,y:y+h/2-18,'text-anchor':'middle',fill:'#8a9bb5','font-size':10},'IBIT '+(r>=0?'+':'')+(r*100).toFixed(1)+'% ('+W+'w)');}}
+function setW(w){W=w;['1','4','13'].forEach(x=>document.getElementById('b'+x).className=(x==w?'on':''));draw('a',A,true);draw('s',S,false);drawCrypto()}
+fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{DATA=d;document.getElementById('upd').textContent='Data: '+d.updated+'. Tank level = position in 52-week range. Pipes = relative strength vs SPY.';
+ const f=d.etf_flows;if(f){document.getElementById('meas').innerHTML='<b>Measured ETF flows ('+f.as_of+', manual):</b> '+f.items.map(i=>'<span>'+i[0]+' <b class="'+(i[1]>=0?'in':'out')+'">'+(i[1]>=0?'+':'')+'$'+i[1]+'B</b></span>').join('');}
+ setW(4)}).catch(e=>{document.getElementById('upd').textContent='Could not load data.json: '+e});
+</script></body></html>
